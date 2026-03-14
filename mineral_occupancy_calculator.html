@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mineral Occupancy Calculator</title>
+<style>
+  :root {
+    --green: #2d8a4e;
+    --yellow: #b07d00;
+    --red: #c0392b;
+    --bg: #f5f6f8;
+    --panel: #ffffff;
+    --border: #d0d4da;
+    --accent: #3a6ea8;
+    --text: #1a1a2e;
+    --muted: #6c757d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    padding: 16px;
+  }
+  h1 { font-size: 1.3rem; color: var(--accent); margin-bottom: 4px; }
+  h2 { font-size: 1rem; color: var(--accent); margin-bottom: 10px; border-bottom: 2px solid var(--accent); padding-bottom: 4px; }
+  h3 { font-size: 0.85rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 10px 0 6px; }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  /* Element table */
+  #element-table { width: 100%; border-collapse: collapse; }
+  #element-table th {
+    text-align: left; font-size: 0.75rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 4px 6px; border-bottom: 1px solid var(--border);
+  }
+  #element-table td { padding: 4px 6px; vertical-align: middle; }
+  #element-table tr:hover td { background: #f0f4f9; }
+
+  input[type="text"], input[type="number"] {
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 6px; font-size: 13px; width: 100%;
+    background: #fafbfc;
+  }
+  input[type="text"]:focus, input[type="number"]:focus {
+    outline: none; border-color: var(--accent); background: #fff;
+  }
+  select {
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 5px; font-size: 13px; background: #fafbfc;
+  }
+
+  .btn {
+    padding: 5px 12px; border-radius: 5px; border: none;
+    cursor: pointer; font-size: 13px; font-weight: 500;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #2d5a8e; }
+  .btn-danger { background: #fff; color: var(--red); border: 1px solid #e0b0ae; font-size: 12px; padding: 3px 8px; }
+  .btn-danger:hover { background: #fdecea; }
+
+  /* Fe3+ slider */
+  .fe-slider-wrap { display: flex; align-items: center; gap: 6px; }
+  .fe-slider-wrap input[type="range"] { width: 80px; }
+  .fe-pct { font-size: 12px; color: var(--muted); min-width: 32px; }
+
+  /* Norm controls */
+  .norm-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .norm-row label { font-size: 13px; color: var(--muted); }
+  .norm-info { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* Mineral panels */
+  .minerals-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 800px) { .minerals-grid { grid-template-columns: 1fr; } }
+
+  /* Bipolar slider row */
+  .site-element-row {
+    display: grid;
+    grid-template-columns: 50px 52px 1fr 52px;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+  }
+  .site-element-row .el-label {
+    font-weight: 600; font-size: 13px;
+    font-family: monospace;
+  }
+  .site-element-row input[type="number"] {
+    width: 52px; text-align: center; padding: 2px 4px;
+  }
+  .slider-track-wrap {
+    position: relative;
+    display: flex; align-items: center;
+  }
+  .slider-track-wrap input[type="range"] {
+    width: 100%; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 3px;
+    background: linear-gradient(to right, #a8c8f0, #f0a8a8);
+    outline: none; cursor: pointer;
+  }
+  .slider-track-wrap input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent); border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3); cursor: pointer;
+  }
+  .slider-track-wrap input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--accent); border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3); cursor: pointer;
+  }
+
+  .slider-labels {
+    display: flex; justify-content: space-between;
+    font-size: 10px; color: var(--muted); margin-bottom: 1px;
+  }
+
+  /* Site totals */
+  .site-total {
+    display: flex; justify-content: space-between;
+    align-items: center; padding: 5px 8px;
+    border-radius: 5px; margin: 6px 0;
+    font-size: 13px; font-weight: 600;
+  }
+  .ok   { background: #e8f5ed; color: var(--green); }
+  .warn { background: #fff8e1; color: var(--yellow); }
+  .bad  { background: #fdecea; color: var(--red); }
+
+  /* Formula display */
+  .formula-box {
+    background: #f0f4fa; border: 1px solid #c8d8ee;
+    border-radius: 6px; padding: 8px 12px;
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 1.1rem; min-height: 36px;
+    margin: 8px 0; word-break: break-all;
+  }
+
+  /* Charge display */
+  .charge-display {
+    font-size: 13px; font-weight: 600; padding: 4px 8px;
+    border-radius: 4px; display: inline-block;
+  }
+
+  /* Interlayer */
+  .il-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 6px; margin-bottom: 6px;
+  }
+  .il-item { display: flex; align-items: center; gap: 6px; }
+  .il-item label { font-family: monospace; font-weight: 600; font-size: 13px; min-width: 24px; }
+  .il-item input { width: 64px; }
+
+  /* Warnings */
+  .warning-banner {
+    background: #fff3cd; border: 1px solid #ffc107;
+    color: #856404; border-radius: 5px; padding: 6px 10px;
+    font-size: 12px; margin: 4px 0;
+  }
+
+  .header-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 12px;
+  }
+  .subtitle { font-size: 12px; color: var(--muted); }
+
+  .col-sym { width: 70px; }
+  .col-at  { width: 80px; }
+  .col-val { width: 80px; }
+  .col-fe  { width: 140px; }
+  .col-rm  { width: 40px; }
+</style>
+</head>
+<body>
+
+<div class="header-row">
+  <div>
+    <h1>Mineral Occupancy Calculator</h1>
+    <div class="subtitle">Serpentine &amp; Saponite · site distribution from bulk at% composition</div>
+  </div>
+</div>
+
+<!-- ELEMENT TABLE -->
+<div class="card" id="element-section">
+  <h2>Element Compositions</h2>
+  <table id="element-table">
+    <thead>
+      <tr>
+        <th class="col-sym">Symbol</th>
+        <th class="col-at">at%</th>
+        <th class="col-val">Valence</th>
+        <th class="col-fe">Fe³⁺/ΣFe</th>
+        <th class="col-rm"></th>
+      </tr>
+    </thead>
+    <tbody id="element-tbody"></tbody>
+  </table>
+  <div style="margin-top:10px">
+    <button class="btn btn-primary" onclick="addElement()">+ Add Element</button>
+  </div>
+
+  <div class="norm-row">
+    <label>Normalize:</label>
+    <select id="norm-el-select" onchange="updateNorm()"></select>
+    <label>→</label>
+    <input type="number" id="norm-target" value="9" min="0.01" step="0.5" style="width:70px" onchange="updateNorm()" oninput="updateNorm()">
+    <label>atoms per f.u.</label>
+  </div>
+  <div class="norm-info" id="norm-info"></div>
+</div>
+
+<!-- MINERAL PANELS -->
+<div class="minerals-grid">
+  <div class="card" id="serp-panel">
+    <h2>Serpentine (1:1)</h2>
+    <div id="serp-content"></div>
+  </div>
+  <div class="card" id="sapo-panel">
+    <h2>Saponite (2:1)</h2>
+    <div id="sapo-content"></div>
+  </div>
+</div>
+
+<script>
+// ── STATE ─────────────────────────────────────────────────────────────────
+let nextId = 1;
+const state = {
+  elements: [],          // {id, symbol, atPct, valence, fe3ratio}
+  normElId: null,
+  normTarget: 9,
+  serp: {},              // {[id]: {s: 0-1}}  s=0 → all T, s=1 → all M
+  sapo: {},              // {[id]: {s: 0-1, il: number}}
+};
+
+// Minerals config
+const MINERALS = {
+  serp: { label: 'Serpentine', Tideal: 2, Mideal: 3, anionCharge: -14,
+          anionFormula: 'O<sub>5</sub>(OH)<sub>4</sub>', hasIL: false },
+  sapo: { label: 'Saponite',   Tideal: 4, Mideal: 3, anionCharge: -22,
+          anionFormula: 'O<sub>10</sub>(OH)<sub>2</sub>', hasIL: true  },
+};
+
+// Interlayer-eligible element symbols (saponite)
+const IL_SYMBOLS = new Set(['Na','Ca','K','Cs','Rb','Ba','Sr','Li']);
+
+// ── NORMALIZATION ─────────────────────────────────────────────────────────
+function computeAtomsPerFU() {
+  const totalAtPct = state.elements.reduce((s, e) => s + (parseFloat(e.atPct) || 0), 0);
+  if (totalAtPct === 0) return {};
+  const normEl = state.elements.find(e => e.id === state.normElId);
+  if (!normEl || !normEl.atPct) return {};
+  const normFrac = (parseFloat(normEl.atPct) || 0) / totalAtPct;
+  if (normFrac === 0) return {};
+  const k = state.normTarget / normFrac;
+  const out = {};
+  for (const el of state.elements) {
+    out[el.id] = ((parseFloat(el.atPct) || 0) / totalAtPct) * k;
+  }
+  return out;
+}
+
+// ── EFFECTIVE VALENCE ─────────────────────────────────────────────────────
+function effectiveValence(el) {
+  if (el.symbol.toLowerCase() === 'fe') {
+    const r = el.fe3ratio ?? 0;
+    return r * 3 + (1 - r) * 2;
+  }
+  return parseFloat(el.valence) || 0;
+}
+
+// ── VALIDATION HELPERS ────────────────────────────────────────────────────
+function statusClass(actual, ideal) {
+  const diff = Math.abs(actual - ideal);
+  if (diff < 0.01) return 'ok';
+  if (diff < 0.15) return 'warn';
+  return 'bad';
+}
+function statusIcon(cls) {
+  return cls === 'ok' ? '✓' : cls === 'warn' ? '⚠' : '✗';
+}
+function fmt(n) {
+  if (Math.abs(n) < 1e-6) return '0';
+  const s = n.toFixed(3).replace(/\.?0+$/, '');
+  return s || '0';
+}
+function fmtSub(n) {
+  // for formula subscripts
+  if (Math.abs(n) < 1e-4) return '';
+  const s = n.toFixed(3).replace(/\.?0+$/, '');
+  return s === '1' ? '' : `<sub>${s}</sub>`;
+}
+
+// ── FORMULA BUILDER ───────────────────────────────────────────────────────
+function buildFormula(mineral, atomsPerFU) {
+  const cfg = MINERALS[mineral];
+  const parts = { T: [], M: [], IL: [] };
+
+  for (const el of state.elements) {
+    const sym = el.symbol || '?';
+    if (!atomsPerFU[el.id]) continue;
+    const total = atomsPerFU[el.id];
+    const isIL = cfg.hasIL && IL_SYMBOLS.has(sym);
+
+    if (isIL) {
+      const ilVal = Math.max(0, Math.min(state.sapo[el.id]?.il ?? 0, total));
+      if (ilVal > 1e-4) parts.IL.push({ sym, n: ilVal });
+    } else {
+      const s = mineral === 'serp'
+        ? (state.serp[el.id]?.s ?? 0)
+        : (state.sapo[el.id]?.s ?? 0);
+      const T = total * (1 - s);
+      const M = total * s;
+      if (T > 1e-4) parts.T.push({ sym, n: T });
+      if (M > 1e-4) parts.M.push({ sym, n: M });
+    }
+  }
+
+  let html = '';
+  // IL
+  if (parts.IL.length) {
+    html += '(';
+    html += parts.IL.map(x => `${x.sym}${fmtSub(x.n)}`).join('');
+    html += ')';
+  }
+  // M
+  html += parts.M.map(x => `${x.sym}${fmtSub(x.n)}`).join('');
+  // T
+  if (parts.T.length) {
+    html += '(';
+    html += parts.T.map(x => `${x.sym}${fmtSub(x.n)}`).join('');
+    html += ')';
+  }
+  html += cfg.anionFormula;
+  return html || '—';
+}
+
+// ── MINERAL PANEL RENDERER ────────────────────────────────────────────────
+function renderMineralPanel(mineral, atomsPerFU) {
+  const cfg = MINERALS[mineral];
+  const stMap = mineral === 'serp' ? state.serp : state.sapo;
+
+  let Ttotal = 0, Mtotal = 0, ILtotal = 0;
+  let cationCharge = 0;
+  const warnings = [];
+
+  // Cation elements (non-IL, non-O, non-H for display; but O/H included for charge)
+  const cationEls = state.elements.filter(el => {
+    const sym = el.symbol || '';
+    if (cfg.hasIL && IL_SYMBOLS.has(sym)) return false;
+    // O and H are in anion framework - don't show sliders for them
+    if (sym === 'O' || sym === 'H') return false;
+    return true;
+  });
+
+  const ilEls = cfg.hasIL
+    ? state.elements.filter(el => IL_SYMBOLS.has(el.symbol || ''))
+    : [];
+
+  // Compute site totals
+  for (const el of cationEls) {
+    const total = atomsPerFU[el.id] ?? 0;
+    const s = stMap[el.id]?.s ?? 0;
+    Ttotal += total * (1 - s);
+    Mtotal += total * s;
+    const v = effectiveValence(el);
+    cationCharge += total * v;
+  }
+  for (const el of ilEls) {
+    const total = atomsPerFU[el.id] ?? 0;
+    const ilVal = Math.min(state.sapo[el.id]?.il ?? 0, total);
+    ILtotal += ilVal;
+    cationCharge += ilVal * effectiveValence(el);
+  }
+
+  const netCharge = cationCharge + cfg.anionCharge;
+  const chargeOk = Math.abs(netCharge) < 0.02;
+  const chargeWarn = Math.abs(netCharge) < 0.2;
+  const chargeCls = chargeOk ? 'ok' : chargeWarn ? 'warn' : 'bad';
+
+  // Build HTML
+  let html = '';
+
+  // Warnings
+  if (state.elements.length === 0) {
+    html += `<div class="warning-banner">Add elements in the table above.</div>`;
+  }
+
+  // T/M slider section
+  if (cationEls.length === 0) {
+    html += `<p style="color:var(--muted);font-size:13px">No non-framework cation elements defined.</p>`;
+  } else {
+    html += `<div class="slider-labels"><span style="color:#3a6ea8">← T (tet)</span><span style="color:#c0392b">O (oct) →</span></div>`;
+
+    for (const el of cationEls) {
+      const total = atomsPerFU[el.id] ?? 0;
+      const s = stMap[el.id]?.s ?? 0.5;
+      const Tv = +(total * (1 - s)).toFixed(4);
+      const Mv = +(total * s).toFixed(4);
+
+      html += `<div class="site-element-row">
+        <span class="el-label">${el.symbol || '?'}</span>
+        <input type="number" min="0" max="${total.toFixed(4)}" step="0.01"
+          value="${Tv.toFixed(3)}"
+          oninput="updateFromT('${mineral}','${el.id}',this.value)"
+          style="color:#3a6ea8">
+        <div class="slider-track-wrap">
+          <input type="range" min="0" max="1" step="0.001" value="${s}"
+            oninput="updateSlider('${mineral}','${el.id}',this.value)">
+        </div>
+        <input type="number" min="0" max="${total.toFixed(4)}" step="0.01"
+          value="${Mv.toFixed(3)}"
+          oninput="updateFromM('${mineral}','${el.id}',this.value)"
+          style="color:#c0392b">
+      </div>`;
+    }
+  }
+
+  // Site totals
+  const Tcls = statusClass(Ttotal, cfg.Tideal);
+  const Mcls = statusClass(Mtotal, cfg.Mideal);
+  html += `<div class="site-total ${Tcls}">
+    <span>T sites total: <b>${fmt(Ttotal)}</b> / ${cfg.Tideal}</span>
+    <span>${statusIcon(Tcls)}</span>
+  </div>
+  <div class="site-total ${Mcls}">
+    <span>M sites total: <b>${fmt(Mtotal)}</b> / ${cfg.Mideal}</span>
+    <span>${statusIcon(Mcls)}</span>
+  </div>`;
+
+  // Interlayer (saponite only)
+  if (cfg.hasIL) {
+    html += `<h3>Interlayer</h3>`;
+    if (ilEls.length === 0) {
+      html += `<p style="color:var(--muted);font-size:12px">Add Na, Ca, or K to the element table to populate interlayer.</p>`;
+    } else {
+      html += `<div class="il-grid">`;
+      for (const el of ilEls) {
+        const total = atomsPerFU[el.id] ?? 0;
+        const ilVal = Math.min(state.sapo[el.id]?.il ?? 0, total);
+        html += `<div class="il-item">
+          <label>${el.symbol}</label>
+          <input type="number" min="0" max="${total.toFixed(4)}" step="0.01"
+            value="${ilVal.toFixed(3)}"
+            oninput="updateIL('${el.id}',this.value)">
+        </div>`;
+      }
+      html += `</div>`;
+      const ILcls = ILtotal > 0.01 ? 'ok' : 'warn';
+      html += `<div class="site-total ${ILcls}" style="margin-top:2px">
+        <span>IL total: <b>${fmt(ILtotal)}</b></span>
+        <span>${statusIcon(ILcls)}</span>
+      </div>`;
+    }
+  }
+
+  // Formula
+  html += `<h3>Unit Cell Formula</h3>`;
+  html += `<div class="formula-box">${buildFormula(mineral, atomsPerFU)}</div>`;
+
+  // Charge
+  html += `<div>
+    <span class="charge-display ${chargeCls}">
+      Charge: ${netCharge >= 0 ? '+' : ''}${netCharge.toFixed(3)}
+      &nbsp;${statusIcon(chargeCls)}
+    </span>
+    <span style="font-size:11px;color:var(--muted);margin-left:8px">
+      (cation: ${cationCharge.toFixed(2)}, anion: ${cfg.anionCharge})
+    </span>
+  </div>`;
+
+  // Atom budget warnings
+  for (const el of cationEls) {
+    const total = atomsPerFU[el.id] ?? 0;
+    const s = stMap[el.id]?.s ?? 0;
+    const assigned = total; // always 100% assigned with bipolar slider
+    if (total < 0) {
+      html += `<div class="warning-banner">⚠ ${el.symbol}: negative atom count (check at%)</div>`;
+    }
+  }
+
+  return html;
+}
+
+// ── ELEMENT TABLE RENDERER ────────────────────────────────────────────────
+function renderElementTable() {
+  const tbody = document.getElementById('element-tbody');
+  const normSel = document.getElementById('norm-el-select');
+  const prevNormId = state.normElId;
+
+  tbody.innerHTML = '';
+
+  for (const el of state.elements) {
+    const isFe = el.symbol?.toLowerCase() === 'fe';
+    const r = el.fe3ratio ?? 0;
+    const pct = Math.round(r * 100);
+
+    const tr = document.createElement('tr');
+    tr.dataset.id = el.id;
+    tr.innerHTML = `
+      <td class="col-sym">
+        <input type="text" value="${el.symbol}" placeholder="Si"
+          oninput="updateEl('${el.id}','symbol',this.value)" style="width:56px;font-family:monospace;font-weight:600">
+      </td>
+      <td class="col-at">
+        <input type="number" value="${el.atPct}" min="0" max="100" step="0.1"
+          oninput="updateEl('${el.id}','atPct',this.value)">
+      </td>
+      <td class="col-val">
+        <select onchange="updateEl('${el.id}','valence',this.value)">
+          ${[-2,-1,0,1,2,3,4].map(v =>
+            `<option value="${v}" ${+el.valence===v?'selected':''}>${v>0?'+':''}${v}</option>`
+          ).join('')}
+        </select>
+      </td>
+      <td class="col-fe">
+        ${isFe ? `<div class="fe-slider-wrap">
+          <input type="range" min="0" max="100" step="1" value="${pct}"
+            oninput="updateEl('${el.id}','fe3ratio',this.value/100)">
+          <span class="fe-pct">${pct}%</span>
+        </div>` : '<span style="color:var(--muted);font-size:12px">—</span>'}
+      </td>
+      <td class="col-rm">
+        <button class="btn btn-danger" onclick="removeElement('${el.id}')">✕</button>
+      </td>`;
+    tbody.appendChild(tr);
+  }
+
+  // Rebuild norm select
+  normSel.innerHTML = state.elements.map(e =>
+    `<option value="${e.id}" ${e.id===state.normElId?'selected':''}>${e.symbol||'?'}</option>`
+  ).join('');
+
+  // Update norm info
+  const afu = computeAtomsPerFU();
+  const total = state.elements.reduce((s,e) => s+(parseFloat(e.atPct)||0), 0);
+  const normEl = state.elements.find(e => e.id === state.normElId);
+  if (normEl && total > 0) {
+    const k = state.normTarget / ((parseFloat(normEl.atPct)||0) / total);
+    document.getElementById('norm-info').textContent =
+      `Scale factor: ${k.toFixed(3)}× | at% sum: ${total.toFixed(2)}%` +
+      (Math.abs(total - 100) > 0.5 ? ' ⚠ at% does not sum to 100' : '');
+  } else {
+    document.getElementById('norm-info').textContent = '';
+  }
+}
+
+// ── MAIN RENDER ───────────────────────────────────────────────────────────
+function render() {
+  renderElementTable();
+  const afu = computeAtomsPerFU();
+  document.getElementById('serp-content').innerHTML = renderMineralPanel('serp', afu);
+  document.getElementById('sapo-content').innerHTML = renderMineralPanel('sapo', afu);
+}
+
+// ── STATE MUTATIONS ───────────────────────────────────────────────────────
+function addElement() {
+  const id = `el${nextId++}`;
+  state.elements.push({ id, symbol: '', atPct: 0, valence: 2, fe3ratio: 0 });
+  state.serp[id] = { s: 0.5 };
+  state.sapo[id] = { s: 0.5, il: 0 };
+  if (!state.normElId && state.elements.length === 1) state.normElId = id;
+  render();
+  // Focus new symbol input
+  const inputs = document.querySelectorAll('#element-tbody tr:last-child input[type="text"]');
+  if (inputs.length) inputs[0].focus();
+}
+
+function removeElement(id) {
+  state.elements = state.elements.filter(e => e.id !== id);
+  delete state.serp[id];
+  delete state.sapo[id];
+  if (state.normElId === id) {
+    state.normElId = state.elements[0]?.id ?? null;
+  }
+  render();
+}
+
+function updateEl(id, key, val) {
+  const el = state.elements.find(e => e.id === id);
+  if (!el) return;
+  if (key === 'atPct' || key === 'valence' || key === 'fe3ratio') {
+    el[key] = parseFloat(val) || 0;
+  } else {
+    el[key] = val;
+    // If symbol changed and it's now the norm element, keep it
+    if (key === 'symbol' && !state.normElId) state.normElId = id;
+  }
+  render();
+}
+
+function updateNorm() {
+  const sel = document.getElementById('norm-el-select');
+  state.normElId = sel.value || null;
+  state.normTarget = parseFloat(document.getElementById('norm-target').value) || 1;
+  render();
+}
+
+function updateSlider(mineral, id, val) {
+  const s = parseFloat(val);
+  if (mineral === 'serp') state.serp[id] = { ...state.serp[id], s };
+  else state.sapo[id] = { ...state.sapo[id], s };
+  render();
+}
+
+function updateFromT(mineral, id, tVal) {
+  const afu = computeAtomsPerFU();
+  const total = afu[id] ?? 0;
+  if (total <= 0) return;
+  let T = Math.max(0, Math.min(parseFloat(tVal) || 0, total));
+  const s = 1 - T / total;
+  if (mineral === 'serp') state.serp[id] = { ...state.serp[id], s };
+  else state.sapo[id] = { ...state.sapo[id], s };
+  // don't call full render to avoid losing focus; just update sibling slider
+  const rows = document.querySelectorAll('.site-element-row');
+  // partial re-render of mineral panels only
+  const afu2 = computeAtomsPerFU();
+  document.getElementById('serp-content').innerHTML = renderMineralPanel('serp', afu2);
+  document.getElementById('sapo-content').innerHTML = renderMineralPanel('sapo', afu2);
+}
+
+function updateFromM(mineral, id, mVal) {
+  const afu = computeAtomsPerFU();
+  const total = afu[id] ?? 0;
+  if (total <= 0) return;
+  let M = Math.max(0, Math.min(parseFloat(mVal) || 0, total));
+  const s = M / total;
+  if (mineral === 'serp') state.serp[id] = { ...state.serp[id], s };
+  else state.sapo[id] = { ...state.sapo[id], s };
+  const afu2 = computeAtomsPerFU();
+  document.getElementById('serp-content').innerHTML = renderMineralPanel('serp', afu2);
+  document.getElementById('sapo-content').innerHTML = renderMineralPanel('sapo', afu2);
+}
+
+function updateIL(id, val) {
+  const afu = computeAtomsPerFU();
+  const total = afu[id] ?? 0;
+  const il = Math.max(0, Math.min(parseFloat(val) || 0, total));
+  state.sapo[id] = { ...state.sapo[id], il };
+  const afu2 = computeAtomsPerFU();
+  document.getElementById('sapo-content').innerHTML = renderMineralPanel('sapo', afu2);
+}
+
+// ── SEED DEFAULT ELEMENTS ─────────────────────────────────────────────────
+(function seed() {
+  const defaults = [
+    { symbol: 'Si',  atPct: 13.4, valence:  4 },
+    { symbol: 'Mg',  atPct: 20.1, valence:  2 },
+    { symbol: 'Fe',  atPct:  3.2, valence:  2 },
+    { symbol: 'Al',  atPct:  1.1, valence:  3 },
+    { symbol: 'O',   atPct: 62.2, valence: -2 },
+  ];
+  for (const d of defaults) {
+    const id = `el${nextId++}`;
+    state.elements.push({ id, symbol: d.symbol, atPct: d.atPct, valence: d.valence, fe3ratio: 0 });
+    state.serp[id] = { s: d.symbol === 'Si' || d.symbol === 'Al' ? 0 : 1 };
+    state.sapo[id] = { s: d.symbol === 'Si' || d.symbol === 'Al' ? 0 : 1, il: 0 };
+  }
+  // Normalize on O → 9 (serpentine standard)
+  const oEl = state.elements.find(e => e.symbol === 'O');
+  state.normElId = oEl?.id ?? state.elements[0]?.id;
+  state.normTarget = 9;
+
+  // Set reasonable serpentine slider defaults: Si all T, Mg all M, Fe all M, Al split
+  const si = state.elements.find(e => e.symbol === 'Si');
+  const al = state.elements.find(e => e.symbol === 'Al');
+  if (si) { state.serp[si.id].s = 0; state.sapo[si.id].s = 0; }
+  if (al) { state.serp[al.id].s = 0; state.sapo[al.id].s = 0; }
+})();
+
+render();
+</script>
+</body>
+</html>
